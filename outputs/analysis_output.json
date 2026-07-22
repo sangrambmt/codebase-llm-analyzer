@@ -1,0 +1,513 @@
+{
+  "project_overview": "spring-rest-sakila is a Spring Boot 3 (Java 17) REST API sample application built on top of the MySQL 'Sakila' sample DVD rental database. It exposes CRUD and reporting endpoints for core domain entities (Actors, Films, Customers, Staff, Stores, Payments, Rentals, Reports) under the '/api/v1' context path, using Spring Data JPA, QueryDSL, Blaze-Persistence, and MapStruct for persistence and mapping, Spring HATEOAS for hypermedia-driven responses, JWT-based Spring Security for stateless authentication/authorization, Redis for caching, and Spring REST Docs / epages restdocs-api-spec for generating both classic REST Docs and OpenAPI 3 documentation plus Postman collections. The project also ships bilingual (English/Korean) documentation, Actuator/Micrometer/Prometheus observability, and a modular-monolith package structure that mirrors a potential future microservices split (a separate microservices version of the project is referenced externally).",
+  "technology_stack": {
+    "language": "Java 17",
+    "build_tool": "Gradle 7 (Gradle Wrapper 8.1.1 configured)",
+    "framework": "Spring Boot 3.x",
+    "web": [
+      "Spring Web MVC",
+      "Spring HATEOAS"
+    ],
+    "persistence": [
+      "Spring Data JPA",
+      "Hibernate",
+      "QueryDSL (JPA & SQL & MySQL dialect)",
+      "Blaze-Persistence",
+      "HikariCP"
+    ],
+    "database": "MySQL 8 (Sakila sample schema)",
+    "caching": "Redis (Lettuce client, Spring Cache abstraction)",
+    "security": "Spring Security with custom JWT authentication (JJWT library)",
+    "mapping": "MapStruct",
+    "boilerplate_reduction": "Lombok",
+    "documentation": [
+      "Spring REST Docs",
+      "epages restdocs-api-spec (OpenAPI 3 generation)",
+      "Swagger UI",
+      "Postman collection export"
+    ],
+    "observability": [
+      "Spring Boot Actuator",
+      "Micrometer",
+      "Prometheus endpoint"
+    ],
+    "logging": "Logback with MDC-based request correlation",
+    "testing": [
+      "JUnit 5",
+      "Mockito",
+      "MockMvc",
+      "Spring REST Docs test extensions"
+    ],
+    "ci_cd": "GitHub Actions (Gradle build workflow, currently manual-trigger only)",
+    "misc_libraries": [
+      "Google Guava (Objects utility for equals/hashCode)",
+      "Jackson (custom serializers)",
+      "JTS (Java Topology Suite for geometry/Point types)"
+    ]
+  },
+  "architecture": {
+    "style": "Modular monolith organized as a layered architecture within a single Spring Boot application, structured by bounded-context service modules (auth, catalog, customer, location, payment, rental, staff, store) each following Controller -> Service -> Repository -> Entity/DTO/Mapper layering.",
+    "layers": [
+      "Controller layer (REST endpoints, HATEOAS assemblers, role-based @Secured security)",
+      "Service layer (interfaces + Impl classes, transactional boundaries, caching)",
+      "Repository layer (Spring Data JpaRepository + Custom*Repository/Impl pattern using QueryDSL/Blaze-Persistence for complex queries)",
+      "Domain layer (JPA Entities, embeddables, AttributeConverters, MapStruct Mappers, DTOs with nested Request/Response/HATEOAS variants)",
+      "Common/cross-cutting layer (constants/enums, exceptions, security, filters, generic mapper/updatable contracts, utility classes)"
+    ],
+    "cross_cutting_concerns": [
+      "Global exception handling via @ControllerAdvice (GlobalExceptionHandler) mapping custom exceptions to ProblemDetail responses",
+      "Stateless JWT authentication via custom JwtAuthenticationFilter/Provider/Token integrated into Spring Security filter chain",
+      "Request correlation via MdcLoggingFilter (X-Request-ID) and CommonsRequestLoggingFilter",
+      "HATEOAS link generation centralized through per-resource RepresentationModelAssembler classes and a shared HalRelation constants class",
+      "i18n-ready documentation text managed via messages.properties/messages_en.properties/messages_ko.properties",
+      "Custom repository pattern (Custom*Repository + Custom*RepositoryImpl) used pervasively to add QueryDSL/Blaze-Persistence queries alongside standard JpaRepository"
+    ],
+    "documentation_pipeline": "Spring REST Docs based tests (WebMvcTest + MockMvc) generate both Asciidoctor snippets and OpenAPI 3 spec fragments (via epages restdocs-api-spec), which are aggregated into openapi3.yaml and a Postman collection at build time."
+  },
+  "modules": [
+    {
+      "name": "common",
+      "description": "Shared constants (Country, Category, Language, FilmRating, SpecialFeature, ErrorCode, ErrorLevel, HalRelation), generic DTO contracts (Updatable, NullCheckable, GenericMapper), exceptions, security (JWT filter/provider/token/tokenProvider), filters (MdcLoggingFilter), and utilities (ExpressionUtils, custom Jackson serializers)."
+    },
+    {
+      "name": "auth",
+      "description": "Login/authentication module: LoginController, JpaUserDetailsService, SecurityService, AuthorityEntity/Repository, UserRole enum (GrantedAuthority), UserRoleConverter, AuthorityDto."
+    },
+    {
+      "name": "catalog",
+      "description": "Actor and Film management: ActorController/FilmController, ActorService/FilmService, Actor/Film/FilmCategory/FilmActor/FilmText entities, converters (Category, FilmRating, SpecialFeature), QueryDSL/Blaze-Persistence custom repositories for actor-film relationships and details aggregation."
+    },
+    {
+      "name": "customer",
+      "description": "Customer management and aggregate views: CustomerController/Service, CustomerEntity, CustomCustomerRepositoryImpl aggregating customer/address/city/payment/rental data via QueryDSL."
+    },
+    {
+      "name": "location",
+      "description": "Address, City, Country, Language reference data: LocationController, LocationService, entities/converters (CountryConverter, LanguageConverter, GeometryConverter for JTS Point)."
+    },
+    {
+      "name": "payment",
+      "description": "Payment records and sales aggregation: PaymentController/Service, PaymentEntity, CustomPaymentRepositoryImpl computing sales by category/store using QueryDSL joins across catalog/store/location/staff."
+    },
+    {
+      "name": "rental",
+      "description": "DVD rental lifecycle (rent/return/update/delete): RentalController/Service, RentalEntity, RentalStatus VO, CustomRentalRepositoryImpl for active-rental lookups."
+    },
+    {
+      "name": "staff",
+      "description": "Staff management: StaffController/Service, StaffEntity, CustomStaffRepositoryImpl joining staff/address/city for StaffDetailsDto."
+    },
+    {
+      "name": "store",
+      "description": "Store, Inventory, and Reporting: StoreController/ReportController, StoreService/ReportService, InventoryEntity/StoreEntity, CustomStoreRepositoryImpl and CustomPaymentRepository powering category/store sales reports."
+    }
+  ],
+  "classes": {
+    "controllers": [
+      "ActorController",
+      "FilmController",
+      "CustomerController",
+      "LocationController",
+      "PaymentController",
+      "RentalController",
+      "StaffController",
+      "StoreController",
+      "ReportController",
+      "LoginController"
+    ],
+    "services": [
+      "ActorService/Impl",
+      "FilmService/Impl",
+      "CustomerService/Impl",
+      "LocationService/Impl",
+      "PaymentService/Impl",
+      "RentalService/Impl",
+      "StaffService/Impl",
+      "StoreService/Impl",
+      "ReportService/Impl",
+      "JpaUserDetailsService",
+      "SecurityService"
+    ],
+    "repositories": [
+      "ActorRepository (+Custom)",
+      "FilmRepository (+Custom)",
+      "FilmActorRepository (+Custom)",
+      "FilmCategoryRepository (+Custom)",
+      "FilmTextRepository (+Custom)",
+      "CategoryRepository (+Custom)",
+      "CustomerRepository (+Custom)",
+      "AddressRepository (+Custom)",
+      "CityRepository (+Custom)",
+      "CountryRepository (+Custom)",
+      "LanguageRepository (+Custom)",
+      "PaymentRepository (+Custom)",
+      "RentalRepository (+Custom)",
+      "StaffRepository (+Custom)",
+      "StoreRepository (+Custom)",
+      "InventoryRepository (+Custom)",
+      "AuthorityRepository"
+    ],
+    "entities": [
+      "ActorEntity",
+      "FilmEntity",
+      "FilmActorEntity(+PK)",
+      "FilmCategoryEntity(+PK)",
+      "FilmTextEntity",
+      "CategoryEntity",
+      "CustomerEntity",
+      "AddressEntity",
+      "CityEntity",
+      "CountryEntity",
+      "LanguageEntity",
+      "PaymentEntity",
+      "RentalEntity",
+      "StaffEntity",
+      "StoreEntity",
+      "InventoryEntity",
+      "AuthorityEntity"
+    ],
+    "dtos": [
+      "ActorDto/ActorDetailsDto",
+      "FilmDto/FilmDetailsDto",
+      "CategoryDto",
+      "CustomerDto/CustomerDetailsDto",
+      "AddressDto",
+      "CityDto",
+      "CountryDto",
+      "LanguageDto",
+      "PaymentDto",
+      "RentalDto",
+      "StaffDto/StaffDetailsDto",
+      "StoreDto/StoreDetailsDto",
+      "InventoryDto",
+      "CategorySalesDto",
+      "StoreSalesDto",
+      "AuthorityDto",
+      "FullName (common dto & embeddable entity variants)"
+    ],
+    "mappers": [
+      "ActorMapper",
+      "FilmMapper",
+      "CustomerMapper",
+      "AddressMapper",
+      "CityMapper",
+      "PaymentMapper",
+      "RentalMapper",
+      "StaffMapper",
+      "StoreMapper",
+      "InventoryMapper",
+      "FullNameMapper",
+      "GenericMapper (contract)"
+    ],
+    "converters": [
+      "CategoryConverter",
+      "FilmRatingConverter",
+      "SpecialFeatureConverter",
+      "CountryConverter",
+      "LanguageConverter",
+      "GeometryConverter",
+      "UserRoleConverter"
+    ],
+    "assemblers": [
+      "ActorRepresentationModelAssembler",
+      "ActorDetailsRepresentationModelAssembler",
+      "FilmRepresentationModelAssembler",
+      "FilmDetailsRepresentationModelAssembler",
+      "CustomerRepresentationModelAssembler",
+      "CustomerDetailsRepresentationModelAssembler",
+      "AddressRepresentationModelAssembler",
+      "CityRepresentationModelAssembler",
+      "PaymentRepresentationModelAssembler",
+      "RentalRepresentationModelAssembler",
+      "StaffRepresentationModelAssembler",
+      "StaffDetailsRepresentationModelAssembler",
+      "StoreRepresentationModelAssembler",
+      "StoreDetailsRepresentationModelAssembler",
+      "CategorySalesRepresentationModelAssembler",
+      "StoreSalesRepresentationModelAssembler"
+    ],
+    "security": [
+      "JwtAuthenticationFilter",
+      "JwtAuthenticationProvider",
+      "JwtAuthenticationToken",
+      "JwtTokenProvider",
+      "SecurityFilterConfig",
+      "AuthConfig",
+      "UserRole"
+    ],
+    "config": [
+      "PersistenceConfig (QueryDSL/Blaze-Persistence factories)",
+      "RedisConfig",
+      "LoggingFilterConfig",
+      "SecurityFilterConfig",
+      "AuthConfig"
+    ],
+    "test_utilities": [
+      "RestDocsControllerSupport",
+      "ConstrainedFieldAttribute",
+      "ConstrainedFieldDocumentation",
+      "OpenApiDescriptorTransformer",
+      "PropertyConfig",
+      "AppUriPropConfig"
+    ]
+  },
+  "methods": {
+    "total_analyzed_methods_approx": 480,
+    "notes": "Method inventory spans controllers (CRUD + nested sub-resource endpoints), service interfaces/impls (business logic + transaction boundaries), repositories (derived + custom QueryDSL/Blaze-Persistence queries), DTO/entity equals()/hashCode() overrides (largest source of complexity), and mapper/converter/assembler boilerplate. The vast majority of methods have cyclomatic complexity of 1-2 (simple delegation, CRUD, or Optional-based null handling); complexity is concentrated almost exclusively in manually-written equals() methods on DTOs and entities that compare many fields via Guava's Objects.equal.",
+    "highest_complexity_methods": [
+      {
+        "method": "FilmDto.Film.equals",
+        "complexity": 16
+      },
+      {
+        "method": "FilmEntity.equals",
+        "complexity": 16
+      },
+      {
+        "method": "FilmDto.FilmRequest.equals",
+        "complexity": 14
+      },
+      {
+        "method": "AddressDto.Address.equals (location)",
+        "complexity": 11
+      },
+      {
+        "method": "AddressEntity.equals (location)",
+        "complexity": 11
+      },
+      {
+        "method": "FilmDetailsDto.FilmDetails.equals",
+        "complexity": 11
+      },
+      {
+        "method": "StaffDto.Staff.equals",
+        "complexity": 11
+      },
+      {
+        "method": "StaffDetailsDto.StaffDetails.equals",
+        "complexity": 11
+      },
+      {
+        "method": "StaffEntity.equals",
+        "complexity": 11
+      },
+      {
+        "method": "CustomerEntity.equals",
+        "complexity": 11
+      },
+      {
+        "method": "CustomerDetailsDto.CustomerDetails.equals",
+        "complexity": 12
+      }
+    ]
+  },
+  "api_endpoints": [
+    {
+      "resource": "Actors",
+      "base_path": "/actors",
+      "operations": [
+        "GET list",
+        "POST create",
+        "GET by id",
+        "PUT update",
+        "DELETE",
+        "GET /details",
+        "GET/POST/DELETE /films (nested)",
+        "GET /films/{filmId}/details",
+        "POST /search"
+      ]
+    },
+    {
+      "resource": "Films",
+      "base_path": "/films",
+      "operations": [
+        "GET list (filterable by category/releaseYear/rating)",
+        "POST create",
+        "GET by id",
+        "PUT update",
+        "DELETE",
+        "GET /actors (nested)",
+        "GET /actors/{actorId}",
+        "GET /details"
+      ]
+    },
+    {
+      "resource": "Customers",
+      "base_path": "/customers",
+      "operations": [
+        "GET list",
+        "POST create",
+        "GET by id",
+        "PUT update",
+        "DELETE",
+        "GET /details",
+        "GET /payments (date-filtered)",
+        "GET /rentals (status+date-filtered)"
+      ]
+    },
+    {
+      "resource": "Location (Addresses/Cities)",
+      "base_path": "/location",
+      "operations": [
+        "GET/POST/PUT/DELETE addresses",
+        "GET /addresses/{id}/details",
+        "GET/POST/PUT/DELETE cities"
+      ]
+    },
+    {
+      "resource": "Payments",
+      "base_path": "/payments",
+      "operations": [
+        "GET list",
+        "GET by id",
+        "PUT update",
+        "DELETE",
+        "GET /details"
+      ]
+    },
+    {
+      "resource": "Rentals",
+      "base_path": "/rentals",
+      "operations": [
+        "GET list",
+        "POST rent",
+        "GET by id",
+        "PUT update",
+        "DELETE",
+        "PUT /return"
+      ]
+    },
+    {
+      "resource": "Staff",
+      "base_path": "/staffs",
+      "operations": [
+        "GET list",
+        "POST create",
+        "GET by id",
+        "PUT update",
+        "DELETE",
+        "GET /details"
+      ]
+    },
+    {
+      "resource": "Stores",
+      "base_path": "/stores",
+      "operations": [
+        "GET/POST/PUT/DELETE stores",
+        "GET/POST/PUT/DELETE /staffs (nested)",
+        "GET /details"
+      ]
+    },
+    {
+      "resource": "Reports",
+      "base_path": "/reports",
+      "operations": [
+        "GET /sales/categories",
+        "GET /sales/stores"
+      ]
+    },
+    {
+      "resource": "Auth",
+      "base_path": "/login",
+      "operations": [
+        "POST login (returns JWT in Authorization header)"
+      ]
+    },
+    {
+      "resource": "Actuator",
+      "base_path": "/actuator",
+      "operations": [
+        "GET /actuator (health)",
+        "GET /actuator/prometheus"
+      ]
+    }
+  ],
+  "complexity_summary": {
+    "overall_distribution": {
+      "low_risk_methods": "~430 (majority; complexity 1-5, mostly simple delegation, CRUD, getters, single-condition branches)",
+      "medium_risk_methods": "~36 (complexity 6-10, almost entirely equals() implementations comparing 5-8 fields)",
+      "high_risk_methods": 11
+    },
+    "high_risk_methods_detail": [
+      {
+        "file": "FilmDto.java",
+        "method": "Film.equals",
+        "complexity": 16
+      },
+      {
+        "file": "FilmEntity.java",
+        "method": "equals",
+        "complexity": 16
+      },
+      {
+        "file": "FilmDto.java",
+        "method": "FilmRequest.equals",
+        "complexity": 14
+      },
+      {
+        "file": "CustomerDetailsDto.java",
+        "method": "CustomerDetails.equals",
+        "complexity": 12
+      },
+      {
+        "file": "AddressDto.java (location)",
+        "method": "Address.equals",
+        "complexity": 11
+      },
+      {
+        "file": "AddressEntity.java (location)",
+        "method": "equals",
+        "complexity": 11
+      },
+      {
+        "file": "FilmDetailsDto.java",
+        "method": "FilmDetails.equals",
+        "complexity": 11
+      },
+      {
+        "file": "StaffDto.java",
+        "method": "Staff.equals",
+        "complexity": 11
+      },
+      {
+        "file": "StaffDetailsDto.java",
+        "method": "StaffDetails.equals",
+        "complexity": 11
+      },
+      {
+        "file": "StaffEntity.java",
+        "method": "equals",
+        "complexity": 11
+      },
+      {
+        "file": "CustomerEntity.java",
+        "method": "equals",
+        "complexity": 11
+      }
+    ],
+    "root_cause": "High/medium complexity is driven almost exclusively by manually-written equals() methods (using Guava's Objects.equal chained across many fields) on DTOs and JPA entities with many attributes, rather than by business logic complexity. Actual business/control-flow logic (controllers, services, repositories) is uniformly low complexity (1-4), reflecting a thin, well-decomposed layered design.",
+    "recommendation": "Consider replacing manual equals()/hashCode() implementations with Lombok's @EqualsAndHashCode (with selective @EqualsAndHashCode.Exclude) to reduce cyclomatic complexity and maintenance risk without changing behavior."
+  },
+  "noteworthy_aspects": [
+    "Several repository/service methods use Optional.of(query.fetchFirst()) instead of Optional.ofNullable(...), creating a recurring NullPointerException risk when no record is found (seen in CustomCustomerRepositoryImpl, CustomStaffRepositoryImpl, CustomStoreRepositoryImpl, CustomActorRepositoryImpl).",
+    "JWT tokens generated by JwtTokenProvider.createToken() have no expiration claim set, a significant security gap; also uses deprecated JJWT 0.11.x-style API.",
+    "CORS and CSRF are both disabled in SecurityFilterConfig using deprecated fluent Spring Security DSL rather than the recommended lambda-based configuration.",
+    "Several placeholder/incomplete implementations exist: RentalServiceImpl.getOverdueRentalList/getOverdueRental return null; StoreServiceImpl.addStoreStaff/updateStoreStaff/removeStoreStaff are unimplemented stubs; multiple Custom*RepositoryImpl classes (City, Country, Language, FilmActor, FilmCategory, FilmText, Category) are empty scaffolds.",
+    "CustomFilmRepositoryImpl/CustomActorRepositoryImpl contain a likely bug: Projections.constructor(FilmDto.Film.class) is invoked without field arguments in findActorFilm, which would not populate actual film data.",
+    "Application configuration (application.yaml) contains hardcoded plaintext DB/Redis credentials and a placeholder base64 JWT signing key, both of which are security risks if committed as-is; show-sql and open-in-view are enabled (typically disabled in production).",
+    "Extensive and consistent use of Spring HATEOAS RepresentationModelAssemblerSupport with WebMvcLinkBuilder across nearly every resource module for type-safe hypermedia link generation, backed by a centralized HalRelation constants class (via Lombok @FieldNameConstants).",
+    "Dual documentation generation strategy: every controller test method produces both classic Spring REST Docs snippets and OpenAPI 3 (epages restdocs-api-spec) fragments, with i18n-backed field/parameter descriptions sourced from messages_en.properties/messages_ko.properties (some entries incomplete/untranslated).",
+    "Many DTOs/entities implement custom equals()/hashCode() via Guava's Objects utility instead of Lombok's @EqualsAndHashCode or java.util.Objects, which is the primary source of elevated cyclomatic complexity throughout the codebase.",
+    "Consistent 'Custom*Repository' + 'Custom*RepositoryImpl' pattern used to extend Spring Data JPA repositories with QueryDSL and Blaze-Persistence (for groupConcat aggregation) queries, though this results in duplication/inconsistency (e.g., some repos return null instead of Optional.empty(), some queries hardcode MySQL-specific SQL via Expressions.stringTemplate).",
+    "GitHub Actions CI workflow only supports manual triggering (workflow_dispatch); automatic push/schedule triggers are present but commented out.",
+    "Redis configuration enables polymorphic JSON typing (activateDefaultTyping) with the ObjectMapper's default (permissive) PolymorphicTypeValidator, a potential deserialization security risk.",
+    "Country enum uses a large hardcoded list of ~110 countries with sequential integer IDs (not ISO codes) and a couple of naming inconsistencies (e.g., 'Kazakstan')."
+  ],
+  "limitations": [
+    "This analysis is based on a partial/representative sample of the codebase (test utilities, config, and several service modules); not all files, tests, or resource bundles were included, so full project coverage cannot be guaranteed.",
+    "Some source files were truncated in the provided analyses (e.g., ActorControllerTest.updateActor_success), meaning certain method bodies could not be fully verified.",
+    "Complexity metrics reflect static cyclomatic complexity only; they do not capture runtime behavior, test coverage, or actual defect density.",
+    "Several noted 'bugs' (e.g., Optional.of on nullable fetchFirst(), unimplemented stub methods, incomplete Projections.constructor calls) are inferred from code inspection and would benefit from targeted unit/integration test verification.",
+    "No dynamic analysis (test execution, security scanning, or performance profiling) was performed as part of this synthesis; findings are limited to static code and configuration review."
+  ]
+}
